@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthAI · Your Smart Health Companion</title>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+    <!-- TensorFlow.js (runs ML in browser) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+    <!-- PDF.js for PDF parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Tesseract.js for OCR (image text extraction) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        :root {
+            --primary: #2a9d8f;
+            --primary-dark: #21867a;
+            --secondary: #264653;
+            --accent: #e9c46a;
+            --danger: #e76f51;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --light-blue: #a2d2ff;
+            --border-radius: 16px;
+            --box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        body {
+            background: #f0f4f8;
+            color: #1e2b37;
+            line-height: 1.5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--box-shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo i {
+            font-size: 2.5rem;
+            color: var(--primary);
+        }
+
+        .logo h1 {
+            font-size: 1.8rem;
+            color: var(--secondary);
+        }
+
+        .logo span {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .badge {
+            background: var(--accent);
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-weight: 500;
+            color: var(--secondary);
+            font-size: 0.9rem;
+        }
+
+        .badge i {
+            margin-right: 6px;
+        }
+
+        /* Grid Layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--box-shadow);
+            transition: 0.2s;
+            margin-bottom: 30px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+
+        .card-header i {
+            font-size: 1.8rem;
+            color: var(--primary);
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            color: var(--secondary);
+        }
+
+        .card-header .sub {
+            color: var(--gray);
+            font-size: 0.9rem;
+            margin-left: auto;
+        }
+
+        /* ML Status */
+        .ml-status {
+            background: #e7f5ff;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .ml-status p {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            margin: 12px 0 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Symptom Options */
+        .symptom-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .symptom-btn {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 30px;
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .symptom-btn:hover {
+            border-color: var(--light-blue);
+            background: #e3f2fd;
+        }
+
+        .symptom-btn.selected {
+            background: #d4edda;
+            border-color: var(--primary);
+            color: var(--primary-dark);
+        }
+
+        .symptom-btn i {
+            color: var(--gray);
+        }
+        .symptom-btn.selected i {
+            color: var(--primary);
+        }
+
+        /* Buttons */
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 14px 24px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 1rem;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(42,157,143,0.2);
+        }
+
+        .btn:disabled {
+            background: var(--gray);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Results area */
+        .results-area {
+            background: #f9f9f9;
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+
+        .prediction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .confidence-badge {
+            background: var(--accent);
+            padding: 5px 15px;
+            border-radius: 40px;
+            font-weight: 600;
+        }
+
+        .probability-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .probability-bar-bg {
+            flex: 1;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+        }
+        .probability-bar-fill {
+            height: 10px;
+            background: var(--primary);
+            border-radius: 5px;
+        }
+
+        .remedy-list, .cause-list {
+            list-style: none;
+        }
+        .remedy-list li, .cause-list li {
+            padding: 8px 0;
+            border-bottom: 1px dashed #eee;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        /* Medication & Appointment items */
+        .list-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--primary);
+        }
+        .list-item .info {
+            flex: 1;
+        }
+        .list-item .actions button {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-left: 8px;
+            color: var(--gray);
+        }
+        .list-item .actions button:hover {
+            color: var(--danger);
+        }
+        .list-item .taken {
+            text-decoration: line-through;
+            color: var(--gray);
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: 0.2s;
+        }
+        .input-group input:focus, .input-group textarea:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 40px;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+
+        /* Collapsible Sections */
+        .collapsible-section {
+            margin-top: 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            overflow: hidden;
+            background: white;
+        }
+
+        .collapsible-header {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.2s;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .collapsible-header:hover {
+            background: #e9ecef;
+        }
+
+        .collapsible-header.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .collapsible-header h4 {
+            margin: 0;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .collapsible-content {
+            padding: 20px;
+            display: none;
+        }
+
+        .collapsible-content.active {
+            display: block;
+        }
+
+        .collapsible-header i.fa-chevron-down {
+            transition: transform 0.3s;
+        }
+
+        .collapsible-header.active i.fa-chevron-down {
+            transform: rotate(180deg);
+        }
+
+        /* Two-column layout for inputs */
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Range slider */
+        .range-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .range-container input[type="range"] {
+            flex: 1;
+            height: 8px;
+            border-radius: 5px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .range-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+        }
+
+        .range-container input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: none;
+        }
+
+        .range-value {
+            min-width: 60px;
+            text-align: center;
+            font-weight: 600;
+            color: var(--primary);
+            background: #e7f5ff;
+            padding: 5px 10px;
+            border-radius: 8px;
+        }
+
+        /* Checkbox styling */
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+
+        .checkbox-item:hover {
+            background: #f0f4f8;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Info badge */
+        .info-badge {
+            display: inline-block;
+            background: #e7f5ff;
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            margin-left: 8px;
+        }
+
+        /* File Upload Styles */
+        .file-upload-area {
+            border: 3px dashed #cbd5e0;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            background: #f8f9fa;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .file-upload-area:hover {
+            border-color: var(--primary);
+            background: #e7f5ff;
+        }
+
+        .file-upload-area.dragover {
+            border-color: var(--primary);
+            background: #d4edda;
+        }
+
+        .file-upload-area input[type="file"] {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-upload-icon {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        .file-upload-text {
+            font-size: 1.1rem;
+            color: var(--secondary);
+            margin-bottom: 8px;
+        }
+
+        .file-upload-hint {
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+
+        .uploaded-file {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 15px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .file-info i {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .file-details {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 4px;
+        }
+
+        .file-size {
+            font-size: 0.85rem;
+            color: var(--gray);
+        }
+
+        .analyzing-status {
+            background: #fff3cd;
+            border-left: 4px solid var(--accent);
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .analyzing-status.active {
+            display: block;
+        }
+
+        .report-analysis {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border-left: 4px solid var(--primary);
+            display: none;
+        }
+
+        .report-analysis.active {
+            display: block;
+        }
+
+        .lab-value {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin: 8px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .lab-value-name {
+            font-weight: 600;
+            color: var(--secondary);
+        }
+
+        .lab-value-result {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lab-value-number {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .lab-value-normal {
+            color: #28a745;
+        }
+
+        .lab-value-high {
+            color: #dc3545;
+        }
+
+        .lab-value-low {
+            color: #ffc107;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-normal {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-low {
+            background: #fff3cd;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Header -->
+    <header>
+        <div class="logo">
+            <i class="fas fa-brain"></i>
+            <h1>Health<span>AI</span></h1>
+        </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <div class="dashboard">
+        <!-- LEFT COLUMN: Symptom Checker + ML -->
+        <div>
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-stethoscope"></i>
+                    <h2>Symptom Checker</h2>
+                    <div class="sub" id="mlStatusLabel">⏳ Initializing AI...</div>
+                </div>
+
+                <!-- ML Training Progress -->
+                <div class="ml-status" id="mlProgressArea">
+                    <p><i class="fas fa-microchip"></i> <span id="mlMessage">Loading TensorFlow.js...</span></p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="mlProgressFill" style="width: 10%;"></div>
+                    </div>
+                    <small id="mlDetail"></small>
+                </div>
+
+                <!-- Symptom selection -->
+                <div id="symptomContainer" class="symptom-grid"></div>
+
+                <!-- Additional Health Concepts -->
+                <div style="margin-top: 25px; padding-top: 20px; border-top: 2px solid #f0f0f0;">
+                    <h3 style="font-size: 1.3rem; color: var(--secondary); margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-clipboard-list"></i> Additional Health Information
+                        <span class="info-badge">Optional</span>
+                    </h3>
+                    
+                    <!-- Basic Demographics -->
+                    <div class="collapsible-section">
+                        <div class="collapsible-header" onclick="toggleSection(this)">
+                            <h4><i class="fas fa-user"></i> Basic Demographics</h4>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="collapsible-content active">
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="ageRange">Age Range</label>
+                                    <select id="ageRange">
+                                        <option value="">Select age range</option>
+                                        <option value="0-12">0-12 years</option>
+                                        <option value="13-18">13-18 years</option>
+                                        <option value="19-30">19-30 years</option>
+                                        <option value="31-50">31-50 years</option>
+                                        <option value="51-65">51-65 years</option>
+                                        <option value="65+">65+ years</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="genderSelect">Gender</label>
+                                    <select id="genderSelect">
+                                        <option value="">Select gender</option>
+                                        <option value="male">Male</option>
+                                        <option value="female">Female</option>
+                                        <option value="other">Other</option>
+                                        <option value="prefer_not_to_say">Prefer not to say</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="weightRange">Weight Category</label>
+                                    <select id="weightRange">
+                                        <option value="">Select weight category</option>
+                                        <option value="underweight">Underweight</option>
+                                        <option value="normal">Normal</option>
+                                        <option value="overweight">Overweight</option>
+                                        <option value="obese">Obese</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="pregnancyStatus">Pregnancy Status <span style="color:var(--gray); font-size:0.85rem;">(if applicable)</span></label>
+                                    <select id="pregnancyStatus">
+                                        <option value="">Not applicable / Not pregnant</option>
+                                        <option value="pregnant_first">Pregnant (1st trimester)</option>
+                                        <option value="pregnant_second">Pregnant (2nd trimester)</option>
+                                        <option value="pregnant_third">Pregnant (3rd trimester)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Symptom Details -->
+                    <div class="collapsible-section">
+                        <div class="collapsible-header" onclick="toggleSection(this)">
+                            <h4><i class="fas fa-exclamation-circle"></i> Symptom Details</h4>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="collapsible-content">
+                            <div class="input-group">
+                                <label for="painSeverity">Pain/Symptom Severity</label>
+                                <div class="range-container">
+                                    <span>Mild</span>
+                                    <input type="range" id="painSeverity" min="1" max="10" value="5">
+                                    <span>Severe</span>
+                                    <span class="range-value" id="painSeverityValue">5</span>
+                                </div>
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="onsetType">Onset Type</label>
+                                    <select id="onsetType">
+                                        <option value="">Select onset type</option>
+                                        <option value="sudden">Sudden</option>
+                                        <option value="gradual">Gradual</option>
+                                        <option value="intermittent">Intermittent</option>
+                                        <option value="chronic">Chronic</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="temperature">Body Temperature (°F)</label>
+                                    <input type="number" id="temperature" placeholder="e.g., 98.6" min="90" max="110" step="0.1">
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="symptomTriggers">Known Triggers (comma-separated)</label>
+                                <input type="text" id="symptomTriggers" placeholder="e.g., Stress, Certain foods, Weather changes">
+                            </div>
+                            <div class="input-group">
+                                <label for="previousEpisodes">Previous Similar Episodes</label>
+                                <select id="previousEpisodes">
+                                    <option value="">Select</option>
+                                    <option value="never">Never</option>
+                                    <option value="rarely">Rarely (once or twice)</option>
+                                    <option value="occasionally">Occasionally (few times a year)</option>
+                                    <option value="frequently">Frequently (monthly or more)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medical History -->
+                    <div class="collapsible-section">
+                        <div class="collapsible-header" onclick="toggleSection(this)">
+                            <h4><i class="fas fa-history"></i> Medical History</h4>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="collapsible-content">
+                            <div class="input-group">
+                                <label for="existingConditions">Existing Medical Conditions (comma-separated)</label>
+                                <input type="text" id="existingConditions" placeholder="e.g., Diabetes, Hypertension, Asthma">
+                            </div>
+                            <div class="input-group">
+                                <label for="currentMedications">Current Medications (comma-separated)</label>
+                                <input type="text" id="currentMedications" placeholder="e.g., Metformin, Aspirin, Ibuprofen">
+                            </div>
+                            <div class="input-group">
+                                <label for="allergies">Known Allergies (comma-separated)</label>
+                                <input type="text" id="allergies" placeholder="e.g., Penicillin, Peanuts, Latex">
+                            </div>
+                            <div class="input-group">
+                                <label for="familyHistory">Family History (comma-separated)</label>
+                                <input type="text" id="familyHistory" placeholder="e.g., Heart disease, Diabetes, Cancer">
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="bloodPressure">Blood Pressure (optional)</label>
+                                    <input type="text" id="bloodPressure" placeholder="e.g., 120/80">
+                                </div>
+                                <div class="input-group">
+                                    <label for="vaccinationStatus">Recent Vaccinations</label>
+                                    <select id="vaccinationStatus">
+                                        <option value="">Select</option>
+                                        <option value="up_to_date">Up to date</option>
+                                        <option value="flu_recent">Flu vaccine (recent)</option>
+                                        <option value="covid_recent">COVID-19 vaccine (recent)</option>
+                                        <option value="not_recent">Not recent</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lifestyle & Environment -->
+                    <div class="collapsible-section">
+                        <div class="collapsible-header" onclick="toggleSection(this)">
+                            <h4><i class="fas fa-heartbeat"></i> Lifestyle & Environment</h4>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="collapsible-content">
+                            <div class="input-group">
+                                <label>Lifestyle Factors</label>
+                                <div class="checkbox-group">
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="smoking" value="smoking">
+                                        <label for="smoking" style="margin:0; cursor:pointer;">Smoking</label>
+                                    </div>
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="alcohol" value="alcohol">
+                                        <label for="alcohol" style="margin:0; cursor:pointer;">Alcohol use</label>
+                                    </div>
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="exercise" value="regular_exercise">
+                                        <label for="exercise" style="margin:0; cursor:pointer;">Regular exercise</label>
+                                    </div>
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="stress" value="high_stress">
+                                        <label for="stress" style="margin:0; cursor:pointer;">High stress</label>
+                                    </div>
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="sedentary" value="sedentary_lifestyle">
+                                        <label for="sedentary" style="margin:0; cursor:pointer;">Sedentary lifestyle</label>
+                                    </div>
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" id="poorSleep" value="poor_sleep">
+                                        <label for="poorSleep" style="margin:0; cursor:pointer;">Poor sleep quality</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="sleepHours">Average Sleep Hours per Night</label>
+                                <select id="sleepHours">
+                                    <option value="">Select</option>
+                                    <option value="less_than_5">Less than 5 hours</option>
+                                    <option value="5-6">5-6 hours</option>
+                                    <option value="7-8">7-8 hours</option>
+                                    <option value="9-10">9-10 hours</option>
+                                    <option value="more_than_10">More than 10 hours</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label for="workEnvironment">Work Environment</label>
+                                <select id="workEnvironment">
+                                    <option value="">Select</option>
+                                    <option value="office">Office/Desk job</option>
+                                    <option value="physical">Physical labor</option>
+                                    <option value="healthcare">Healthcare</option>
+                                    <option value="outdoor">Outdoor</option>
+                                    <option value="remote">Remote/Work from home</option>
+                                    <option value="retired">Retired</option>
+                                    <option value="student">Student</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label for="recentTravel">Recent Travel</label>
+                                <input type="text" id="recentTravel" placeholder="e.g., Traveled to tropical region, International travel">
+                            </div>
+                            <div class="input-group">
+                                <label for="dietType">Diet Type</label>
+                                <select id="dietType">
+                                    <option value="">Select</option>
+                                    <option value="balanced">Balanced/Regular</option>
+                                    <option value="vegetarian">Vegetarian</option>
+                                    <option value="vegan">Vegan</option>
+                                    <option value="keto">Keto/Low-carb</option>
+                                    <option value="mediterranean">Mediterranean</option>
+                                    <option value="fast_food">Fast food/Processed</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Duration + Analyze -->
+                <div class="input-group" style="margin-top: 20px;">
+                    <label for="durationSelect">Symptom duration</label>
+                    <select id="durationSelect">
+                        <option value="1-2 days">1-2 days</option>
+                        <option value="3-5 days">3-5 days</option>
+                        <option value="1-2 weeks">1-2 weeks</option>
+                        <option value=">2 weeks">More than 2 weeks</option>
+                    </select>
+                </div>
+
+                <button class="btn" id="analyzeBtn" disabled>
+                    <i class="fas fa-robot"></i> <span id="analyzeText">Training AI, please wait...</span>
+                </button>
+
+                <!-- Results (hidden initially) -->
+                <div class="results-area" id="resultsArea" style="display: none;">
+                    <div class="prediction-header">
+                        <h3 id="predictedDisease">-</h3>
+                        <span class="confidence-badge" id="confidenceBadge">0%</span>
+                    </div>
+
+                    <div id="probabilityList"></div>
+
+                    <h4 style="margin-top:20px;"><i class="fas fa-list-ul"></i> Likely causes</h4>
+                    <div id="causesContainer" class="cause-list"></div>
+
+                    <h4 style="margin-top:20px;"><i class="fas fa-leaf"></i> Home remedies</h4>
+                    <ul id="remediesContainer" class="remedy-list"></ul>
+
+                    <h4 style="margin-top:20px;"><i class="fas fa-utensils"></i> Diet suggestions</h4>
+                    <div id="dietContainer" style="background:white; padding:15px; border-radius:12px;"></div>
+
+                    <h4 style="margin-top:20px;"><i class="fas fa-pills"></i> Medication suggestions</h4>
+                    <div id="medicationsContainer" style="background:white; padding:15px; border-radius:12px;"></div>
+                    <div id="medicationDisclaimer" style="background:#fff3cd; border-left:4px solid var(--accent); padding:12px; border-radius:8px; margin-top:10px; display:none;">
+                        <p style="margin:0; color:#856404; font-size:0.9rem;">
+                            <i class="fas fa-exclamation-triangle"></i> <strong>Important:</strong> These medication suggestions are for informational purposes only. Always consult with a qualified healthcare professional or doctor before taking any medication. Do not self-medicate. Dosages and medications should be prescribed by a licensed physician based on your specific medical condition, age, weight, and other factors.
+                        </p>
+                    </div>
+
+                    <hr>
+                    <p id="doctorAdvice" style="font-style:italic; color:var(--danger);"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Medication & Appointments -->
+        <div>
+            <!-- Medication Tracker Card -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-pills"></i>
+                    <h2>Medication Tracker</h2>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="medName" placeholder="Medication name (e.g., Paracetamol)">
+                </div>
+                <div class="input-group">
+                    <input type="time" id="medTime" value="08:00">
+                </div>
+                <button class="btn btn-outline" id="addMedBtn"><i class="fas fa-plus"></i> Add medication</button>
+
+                <div style="margin-top:25px;" id="medicationList"></div>
+            </div>
+
+            <!-- Appointment Scheduler Card -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-calendar-check"></i>
+                    <h2>Appointments</h2>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="apptDoctor" placeholder="Doctor's name">
+                </div>
+                <div class="input-group">
+                    <input type="datetime-local" id="apptDateTime">
+                </div>
+                <div class="input-group">
+                    <textarea id="apptNotes" placeholder="Notes (optional)" rows="2"></textarea>
+                </div>
+                <button class="btn btn-outline" id="addApptBtn"><i class="fas fa-plus"></i> Schedule</button>
+
+                <div style="margin-top:25px;" id="appointmentList"></div>
+            </div>
+
+            <!-- Medical Report Analyzer Card -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-file-medical"></i>
+                    <h2>Report Analyzer</h2>
+                    <div class="sub">Upload & Analyze</div>
+                </div>
+                
+                <div class="file-upload-area" id="fileUploadArea">
+                    <input type="file" id="reportFileInput" accept=".pdf,.jpg,.jpeg,.png,.txt,.doc,.docx">
+                    <div class="file-upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <div class="file-upload-text">Upload Medical Report</div>
+                    <div class="file-upload-hint">PDF, Image, or Text file • Drag & drop supported</div>
+                </div>
+
+                <div id="uploadedFileContainer" style="display: none;"></div>
+
+                <div class="analyzing-status" id="analyzingStatus">
+                    <p><i class="fas fa-spinner fa-spin"></i> <strong>Analyzing report...</strong></p>
+                    <small id="analyzingProgress">Extracting text from file...</small>
+                </div>
+
+                <div class="report-analysis" id="reportAnalysis">
+                    <h3 style="margin-bottom: 15px; color: var(--secondary);">
+                        <i class="fas fa-microscope"></i> Report Analysis
+                    </h3>
+                    <div id="reportSummary"></div>
+                    <div id="labValuesContainer" style="margin-top: 20px;"></div>
+                    <div id="reportExplanations" style="margin-top: 20px;"></div>
+                    <div id="reportDietSuggestions" style="margin-top: 20px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-note">
+        <i class="fas fa-heart" style="color:var(--danger);"></i> Always consult a healthcare professional for medical advice.
+    </div>
+</div>
+
+<script>
+    (function() {
+        // -------------------------------------------------------------
+        // 0. API Configuration
+        // -------------------------------------------------------------
+        const API_BASE_URL = 'http://localhost:3000/api';
+        let backendAvailable = false;
+
+        // Check backend availability
+        async function checkBackend() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    backendAvailable = true;
+                    console.log('✅ Backend API connected');
+                }
+            } catch (error) {
+                backendAvailable = false;
+                console.warn('⚠️ Backend API not available, using local data');
+            }
+        }
+
+        // Fetch medications from backend
+        async function fetchMedicationsForDisease(diseaseName) {
+            if (!backendAvailable) {
+                return null; // Fallback to local data
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/medications/disease/${encodeURIComponent(diseaseName)}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    return data.medications || null;
+                }
+            } catch (error) {
+                console.error('Error fetching medications:', error);
+                return null;
+            }
+            return null;
+        }
+
+        // Check backend on load
+        checkBackend();
+
+        // -------------------------------------------------------------
+        // 1. DATA: diseases, symptoms, and ML setup
+        // -------------------------------------------------------------
+        const diseaseDatabase = {
+            "Common Cold": {
+                symptoms: ["fever", "cough", "runny_nose", "sneezing", "sore_throat", "fatigue", "body_ache"],
+                causes: ["Viral infection", "Weather change", "Low immunity"],
+                remedies: [
+                    "Ginger tea with honey 2x daily",
+                    "Gargle with salt water",
+                    "Steam inhalation",
+                    "Rest and hydrate"
+                ],
+                medications: [
+                    { name: "Paracetamol (Acetaminophen)", dosage: "500-1000mg every 4-6 hours", purpose: "Fever and body ache relief" },
+                    { name: "Ibuprofen", dosage: "200-400mg every 6-8 hours", purpose: "Pain and inflammation relief" },
+                    { name: "Chlorpheniramine", dosage: "4mg every 4-6 hours", purpose: "Runny nose and sneezing" },
+                    { name: "Dextromethorphan", dosage: "15-30mg every 4-6 hours", purpose: "Cough suppression" }
+                ],
+                diet: {
+                    foods: ["Citrus fruits", "Chicken soup", "Garlic", "Turmeric milk"],
+                    avoid: ["Dairy", "Cold drinks", "Fried food"],
+                    sample: "Oatmeal (B), Vegetable soup (L), Boiled veggies (D)"
+                },
+                severity: "Low",
+                advice: "If fever >101°F or >10 days, see doctor."
+            },
+            "Migraine": {
+                symptoms: ["headache", "nausea", "light_sensitivity", "blurred_vision", "dizziness", "fatigue"],
+                causes: ["Stress", "Sleep issues", "Dehydration", "Hormones"],
+                remedies: [
+                    "Cold compress on forehead",
+                    "Rest in dark quiet room",
+                    "Small amount of caffeine",
+                    "Deep breathing"
+                ],
+                medications: [
+                    { name: "Ibuprofen", dosage: "400-600mg at onset", purpose: "Pain relief" },
+                    { name: "Paracetamol", dosage: "500-1000mg at onset", purpose: "Mild to moderate pain" },
+                    { name: "Sumatriptan", dosage: "50-100mg as prescribed", purpose: "Severe migraine (prescription required)" },
+                    { name: "Metoclopramide", dosage: "10mg as prescribed", purpose: "Nausea relief (prescription required)" }
+                ],
+                diet: {
+                    foods: ["Almonds", "Spinach", "Salmon", "Ginger tea"],
+                    avoid: ["Aged cheese", "Processed meat", "Alcohol", "MSG"],
+                    sample: "Toast with avocado (B), Chicken salad (L), Steamed veggies (D)"
+                },
+                severity: "Medium",
+                advice: "Seek help if sudden severe headache or vision changes."
+            },
+            "Gastritis": {
+                symptoms: ["stomach_pain", "bloating", "nausea", "loss_of_appetite", "indigestion", "belching"],
+                causes: ["Spicy food", "Alcohol", "Stress", "Medications"],
+                remedies: [
+                    "Coconut water on empty stomach",
+                    "Probiotic yogurt daily",
+                    "Ginger tea before meals",
+                    "Small frequent meals"
+                ],
+                medications: [
+                    { name: "Omeprazole", dosage: "20mg once daily before meals", purpose: "Reduce stomach acid (prescription)" },
+                    { name: "Ranitidine", dosage: "150mg twice daily", purpose: "Acid reduction" },
+                    { name: "Antacids (Calcium Carbonate)", dosage: "As needed after meals", purpose: "Immediate relief" },
+                    { name: "Simethicone", dosage: "40-125mg after meals", purpose: "Bloating and gas relief" }
+                ],
+                diet: {
+                    foods: ["Bananas", "Oatmeal", "Boiled potatoes", "Rice water"],
+                    avoid: ["Spicy", "Alcohol", "Caffeine", "Fried food"],
+                    sample: "Banana smoothie (B), Rice & yogurt (L), Steamed veg (D)"
+                },
+                severity: "Medium",
+                advice: "If vomiting blood or black stools, ER immediately."
+            },
+            "Seasonal Allergies": {
+                symptoms: ["sneezing", "runny_nose", "itchy_eyes", "nasal_congestion", "cough", "fatigue"],
+                causes: ["Pollen", "Dust", "Mold", "Pet dander"],
+                remedies: [
+                    "Saline nasal rinse",
+                    "Cold compress for eyes",
+                    "Shower before bed",
+                    "Air purifier"
+                ],
+                medications: [
+                    { name: "Cetirizine", dosage: "10mg once daily", purpose: "Antihistamine for sneezing and runny nose" },
+                    { name: "Loratadine", dosage: "10mg once daily", purpose: "Non-drowsy antihistamine" },
+                    { name: "Fexofenadine", dosage: "180mg once daily", purpose: "Long-acting antihistamine" },
+                    { name: "Nasal Corticosteroid Spray", dosage: "1-2 sprays per nostril daily", purpose: "Nasal congestion relief (prescription)" }
+                ],
+                diet: {
+                    foods: ["Local honey", "Pineapple", "Turmeric", "Green tea"],
+                    avoid: ["Dairy", "Processed food", "Sugar"],
+                    sample: "Yogurt with honey (B), Quinoa salad (L), Salmon & broccoli (D)"
+                },
+                severity: "Low",
+                advice: "See allergist if symptoms interfere with life."
+            },
+            "Type 2 Diabetes": {
+                symptoms: ["frequent_urination", "excessive_thirst", "increased_hunger", "fatigue", "blurred_vision", "slow_healing"],
+                causes: ["Insulin resistance", "Obesity", "Sedentary lifestyle", "Genetics"],
+                remedies: [
+                    "Low‑sugar diet",
+                    "Daily exercise",
+                    "Monitor blood sugar",
+                    "Cinnamon / fenugreek"
+                ],
+                medications: [
+                    { name: "Metformin", dosage: "500-2000mg daily as prescribed", purpose: "First-line diabetes medication (prescription required)" },
+                    { name: "Glipizide", dosage: "2.5-20mg daily as prescribed", purpose: "Stimulates insulin release (prescription required)" },
+                    { name: "Insulin", dosage: "As prescribed by doctor", purpose: "Blood sugar control (prescription required)" },
+                    { name: "Blood Glucose Monitor", dosage: "Check 2-4 times daily", purpose: "Monitor blood sugar levels" }
+                ],
+                diet: {
+                    foods: ["Leafy greens", "Whole grains", "Lean protein", "Berries"],
+                    avoid: ["Sugary drinks", "White bread", "Trans fats"],
+                    sample: "Oatmeal with berries (B), Chicken salad (L), Fish & veg (D)"
+                },
+                severity: "High",
+                advice: "Consult doctor for proper management."
+            },
+            "Hypertension": {
+                symptoms: ["headache", "dizziness", "shortness_of_breath", "nosebleeds", "chest_pain", "blurred_vision"],
+                causes: ["High salt", "Stress", "Obesity", "Lack of exercise"],
+                remedies: [
+                    "Reduce sodium",
+                    "Meditation",
+                    "Regular exercise",
+                    "Limit alcohol"
+                ],
+                medications: [
+                    { name: "Lisinopril", dosage: "10-40mg daily as prescribed", purpose: "ACE inhibitor (prescription required)" },
+                    { name: "Amlodipine", dosage: "5-10mg daily as prescribed", purpose: "Calcium channel blocker (prescription required)" },
+                    { name: "Hydrochlorothiazide", dosage: "12.5-25mg daily as prescribed", purpose: "Diuretic (prescription required)" },
+                    { name: "Losartan", dosage: "50-100mg daily as prescribed", purpose: "ARB medication (prescription required)" }
+                ],
+                diet: {
+                    foods: ["Bananas", "Oatmeal", "Leafy greens", "Beets", "Low‑fat dairy"],
+                    avoid: ["Salty snacks", "Canned soup", "Pickled food"],
+                    sample: "Banana smoothie (B), Quinoa & avocado (L), Salmon & veg (D)"
+                },
+                severity: "High",
+                advice: "Monitor BP; seek ER if >180/120 or severe chest pain."
+            }
+        };
+
+        // All possible symptoms (id, display name, icon)
+        const allSymptoms = [
+            { id: "fever", name: "Fever", icon: "fa-thermometer-half" },
+            { id: "cough", name: "Cough", icon: "fa-lungs" },
+            { id: "runny_nose", name: "Runny nose", icon: "fa-nose" },
+            { id: "sneezing", name: "Sneezing", icon: "fa-wind" },
+            { id: "sore_throat", name: "Sore throat", icon: "fa-throat" },
+            { id: "fatigue", name: "Fatigue", icon: "fa-tired" },
+            { id: "body_ache", name: "Body ache", icon: "fa-user-injured" },
+            { id: "headache", name: "Headache", icon: "fa-head-side-virus" },
+            { id: "nausea", name: "Nausea", icon: "fa-stomach" },
+            { id: "light_sensitivity", name: "Light sensitivity", icon: "fa-sun" },
+            { id: "blurred_vision", name: "Blurred vision", icon: "fa-eye" },
+            { id: "dizziness", name: "Dizziness", icon: "fa-dizzy" },
+            { id: "stomach_pain", name: "Stomach pain", icon: "fa-pain" },
+            { id: "bloating", name: "Bloating", icon: "fa-weight" },
+            { id: "loss_of_appetite", name: "Loss of appetite", icon: "fa-apple-alt" },
+            { id: "indigestion", name: "Indigestion", icon: "fa-heartbeat" },
+            { id: "belching", name: "Belching", icon: "fa-comment-medical" },
+            { id: "itchy_eyes", name: "Itchy eyes", icon: "fa-eye" },
+            { id: "nasal_congestion", name: "Nasal congestion", icon: "fa-head-side-cough" },
+            { id: "shortness_of_breath", name: "Shortness of breath", icon: "fa-lungs" },
+            { id: "chest_pain", name: "Chest pain", icon: "fa-heartbeat" },
+            { id: "frequent_urination", name: "Frequent urination", icon: "fa-toilet" },
+            { id: "excessive_thirst", name: "Excessive thirst", icon: "fa-tint" },
+            { id: "increased_hunger", name: "Increased hunger", icon: "fa-utensils" },
+            { id: "slow_healing", name: "Slow healing", icon: "fa-hand-holding-heart" },
+            { id: "nosebleeds", name: "Nosebleeds", icon: "fa-blog" }
+        ];
+
+        // -------------------------------------------------------------
+        // 2. ML Model Class (TensorFlow.js)
+        // -------------------------------------------------------------
+        class HealthcareML {
+            constructor(symptomIds, diseaseList) {
+                this.symptomIds = symptomIds;
+                this.diseaseList = diseaseList;
+                this.model = null;
+                this.isTrained = false;
+            }
+
+            async createModel() {
+                this.model = tf.sequential();
+                this.model.add(tf.layers.dense({
+                    units: 48,
+                    activation: 'relu',
+                    inputShape: [this.symptomIds.length]
+                }));
+                this.model.add(tf.layers.dropout({ rate: 0.2 }));
+                this.model.add(tf.layers.dense({ units: 24, activation: 'relu' }));
+                this.model.add(tf.layers.dense({
+                    units: this.diseaseList.length,
+                    activation: 'softmax'
+                }));
+                this.model.compile({
+                    optimizer: tf.train.adam(0.001),
+                    loss: 'categoricalCrossentropy',
+                    metrics: ['accuracy']
+                });
+            }
+
+            generateTrainingData(samplesPerDisease = 40) {
+                const xs = [];
+                const ys = [];
+                for (let dIdx = 0; dIdx < this.diseaseList.length; dIdx++) {
+                    const disease = this.diseaseList[dIdx];
+                    const diseaseSymptoms = diseaseDatabase[disease].symptoms;
+                    for (let s = 0; s < samplesPerDisease; s++) {
+                        const x = new Array(this.symptomIds.length).fill(0);
+                        // add core symptoms with probability 0.8
+                        diseaseSymptoms.forEach(sym => {
+                            const idx = this.symptomIds.indexOf(sym);
+                            if (idx >= 0 && Math.random() < 0.8) x[idx] = 1;
+                        });
+                        // add random other symptoms with low probability (noise)
+                        for (let i = 0; i < x.length; i++) {
+                            if (x[i] === 0 && Math.random() < 0.1) x[i] = 1;
+                        }
+                        xs.push(x);
+                        const y = new Array(this.diseaseList.length).fill(0);
+                        y[dIdx] = 1;
+                        ys.push(y);
+                    }
+                }
+                return {
+                    xs: tf.tensor2d(xs),
+                    ys: tf.tensor2d(ys)
+                };
+            }
+
+            async train(progressCallback) {
+                await this.createModel();
+                const data = this.generateTrainingData(50);
+                const totalEpochs = 80;
+                for (let epoch = 0; epoch < totalEpochs; epoch++) {
+                    const history = await this.model.fit(data.xs, data.ys, {
+                        epochs: 1,
+                        batchSize: 32,
+                        verbose: 0,
+                        validationSplit: 0.2
+                    });
+                    const acc = history.history.acc[0] * 100;
+                    const loss = history.history.loss[0];
+                    if (progressCallback) {
+                        const percent = Math.floor((epoch + 1) / totalEpochs * 100);
+                        progressCallback(percent, `Epoch ${epoch+1}/${totalEpochs} – acc: ${acc.toFixed(1)}%`);
+                    }
+                }
+                data.xs.dispose();
+                data.ys.dispose();
+                this.isTrained = true;
+                // Save model to IndexedDB for next time
+                try {
+                    await this.model.save('indexeddb://healthcare-model');
+                    localStorage.setItem('ml_metadata', JSON.stringify({
+                        diseases: this.diseaseList,
+                        symptoms: this.symptomIds
+                    }));
+                } catch (e) { console.warn("Could not save model", e); }
+            }
+
+            async loadSavedModel() {
+                try {
+                    const model = await tf.loadLayersModel('indexeddb://healthcare-model');
+                    this.model = model;
+                    this.model.compile({
+                        optimizer: tf.train.adam(0.001),
+                        loss: 'categoricalCrossentropy',
+                        metrics: ['accuracy']
+                    });
+                    const meta = JSON.parse(localStorage.getItem('ml_metadata') || '{}');
+                    if (meta.diseases && meta.diseases.length === this.diseaseList.length) {
+                        this.isTrained = true;
+                        return true;
+                    }
+                } catch (e) { /* no saved model */ }
+                return false;
+            }
+
+            predict(symptoms) {
+                if (!this.isTrained || !this.model) {
+                    return this.fallbackPredict(symptoms);
+                }
+                const input = new Array(this.symptomIds.length).fill(0);
+                symptoms.forEach(s => {
+                    const idx = this.symptomIds.indexOf(s);
+                    if (idx >= 0) input[idx] = 1;
+                });
+                const inputTensor = tf.tensor2d([input]);
+                const output = this.model.predict(inputTensor);
+                const probs = output.dataSync();
+                inputTensor.dispose();
+                output.dispose();
+
+                const predictions = this.diseaseList.map((d, i) => ({
+                    disease: d,
+                    prob: probs[i] * 100
+                })).sort((a,b) => b.prob - a.prob);
+
+                return {
+                    primary: predictions[0].disease,
+                    confidence: predictions[0].prob,
+                    all: predictions
+                };
+            }
+
+            fallbackPredict(symptoms) {
+                let best = null;
+                let bestScore = -1;
+                for (const [disease, data] of Object.entries(diseaseDatabase)) {
+                    const match = data.symptoms.filter(s => symptoms.includes(s)).length;
+                    const score = (match / data.symptoms.length) * 100;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = disease;
+                    }
+                }
+                return {
+                    primary: best || "Common Cold",
+                    confidence: bestScore,
+                    all: [{ disease: best, prob: bestScore }]
+                };
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 3. UI Setup & State
+        // -------------------------------------------------------------
+        const symptomIds = allSymptoms.map(s => s.id);
+        const diseaseNames = Object.keys(diseaseDatabase);
+        const ml = new HealthcareML(symptomIds, diseaseNames);
+
+        // Selected symptoms
+        let selectedSymptoms = [];
+
+        // DOM elements
+        const symptomContainer = document.getElementById('symptomContainer');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const analyzeText = document.getElementById('analyzeText');
+        const mlMessage = document.getElementById('mlMessage');
+        const mlProgressFill = document.getElementById('mlProgressFill');
+        const mlDetail = document.getElementById('mlDetail');
+        const mlStatusLabel = document.getElementById('mlStatusLabel');
+        const resultsArea = document.getElementById('resultsArea');
+
+        // Render symptom buttons
+        function renderSymptoms() {
+            symptomContainer.innerHTML = '';
+            allSymptoms.forEach(s => {
+                const btn = document.createElement('div');
+                btn.className = 'symptom-btn';
+                btn.dataset.id = s.id;
+                btn.innerHTML = `<span>${s.name}</span> <i class="fas ${s.icon}"></i>`;
+                btn.addEventListener('click', () => {
+                    if (selectedSymptoms.includes(s.id)) {
+                        selectedSymptoms = selectedSymptoms.filter(id => id !== s.id);
+                        btn.classList.remove('selected');
+                    } else {
+                        selectedSymptoms.push(s.id);
+                        btn.classList.add('selected');
+                    }
+                    // Enable analyze button if at least one symptom and model ready
+                    analyzeBtn.disabled = !(ml.isTrained && selectedSymptoms.length > 0);
+                });
+                symptomContainer.appendChild(btn);
+            });
+        }
+
+        // Update training progress
+        function updateMLProgress(percent, message) {
+            mlProgressFill.style.width = percent + '%';
+            mlMessage.innerText = message || 'Training...';
+            mlDetail.innerText = `Progress: ${percent}%`;
+            if (percent >= 100) {
+                mlStatusLabel.innerText = '✅ AI ready';
+                mlMessage.innerText = 'Model ready!';
+                analyzeBtn.disabled = selectedSymptoms.length === 0;
+                analyzeText.innerHTML = '<i class="fas fa-brain"></i> Analyze with AI';
+            }
+        }
+
+        // Initialize ML: try loading, else train
+        async function initML() {
+            const loaded = await ml.loadSavedModel();
+            if (loaded) {
+                updateMLProgress(100, 'Loaded model from storage');
+                ml.isTrained = true;
+                analyzeBtn.disabled = selectedSymptoms.length === 0;
+                analyzeText.innerHTML = '<i class="fas fa-brain"></i> Analyze with AI';
+            } else {
+                updateMLProgress(5, 'Creating neural network...');
+                await ml.train((percent, msg) => {
+                    updateMLProgress(percent, msg);
+                });
+                updateMLProgress(100, 'Training complete!');
+            }
+        }
+
+        // Display results
+        async function showResults(pred, additionalInfo = {}) {
+            const disease = pred.primary;
+            const data = diseaseDatabase[disease];
+            if (!data) return;
+
+            document.getElementById('predictedDisease').innerText = disease;
+            document.getElementById('confidenceBadge').innerText = pred.confidence.toFixed(1) + '%';
+
+            // Probabilities list
+            const probDiv = document.getElementById('probabilityList');
+            probDiv.innerHTML = '<h4>All predictions</h4>';
+            pred.all.slice(0,4).forEach(p => {
+                const item = document.createElement('div');
+                item.className = 'probability-item';
+                item.innerHTML = `
+                    <span style="width:120px;">${p.disease}</span>
+                    <div class="probability-bar-bg"><div class="probability-bar-fill" style="width:${p.prob}%"></div></div>
+                    <span style="min-width:50px; text-align:right;">${p.prob.toFixed(1)}%</span>
+                `;
+                probDiv.appendChild(item);
+            });
+
+            // Additional Information Summary (if provided)
+            let additionalInfoHtml = '';
+            const hasAdditionalInfo = additionalInfo && (
+                additionalInfo.ageRange || additionalInfo.gender || additionalInfo.weightRange ||
+                additionalInfo.painSeverity || additionalInfo.onsetType || additionalInfo.temperature ||
+                additionalInfo.existingConditions?.length > 0 ||
+                additionalInfo.currentMedications?.length > 0 ||
+                additionalInfo.lifestyleFactors?.length > 0 ||
+                additionalInfo.familyHistory?.length > 0 ||
+                additionalInfo.allergies?.length > 0 ||
+                additionalInfo.recentTravel || additionalInfo.duration
+            );
+
+            if (hasAdditionalInfo) {
+                additionalInfoHtml = '<h4 style="margin-top:20px;"><i class="fas fa-info-circle"></i> Your Health Profile</h4>';
+                additionalInfoHtml += '<div style="background:white; padding:20px; border-radius:12px; margin-top:10px; border-left: 4px solid var(--primary);">';
+                
+                // Demographics Section
+                let demographics = [];
+                if (additionalInfo.ageRange) demographics.push(`Age: ${additionalInfo.ageRange} years`);
+                if (additionalInfo.gender) demographics.push(`Gender: ${additionalInfo.gender.charAt(0).toUpperCase() + additionalInfo.gender.slice(1)}`);
+                if (additionalInfo.weightRange) demographics.push(`Weight: ${additionalInfo.weightRange.charAt(0).toUpperCase() + additionalInfo.weightRange.slice(1)}`);
+                if (additionalInfo.pregnancyStatus) {
+                    const pregStatus = additionalInfo.pregnancyStatus.replace('pregnant_', '').replace('first', '1st').replace('second', '2nd').replace('third', '3rd');
+                    demographics.push(`Pregnancy: ${pregStatus.charAt(0).toUpperCase() + pregStatus.slice(1)} trimester`);
+                }
+                if (demographics.length > 0) {
+                    additionalInfoHtml += `<p style="margin-bottom:8px;"><strong><i class="fas fa-user"></i> Demographics:</strong> ${demographics.join(' • ')}</p>`;
+                }
+                
+                // Symptom Details Section
+                let symptomDetails = [];
+                if (additionalInfo.duration) symptomDetails.push(`Duration: ${additionalInfo.duration}`);
+                if (additionalInfo.painSeverity) symptomDetails.push(`Severity: ${additionalInfo.painSeverity}/10`);
+                if (additionalInfo.onsetType) symptomDetails.push(`Onset: ${additionalInfo.onsetType.charAt(0).toUpperCase() + additionalInfo.onsetType.slice(1)}`);
+                if (additionalInfo.temperature) symptomDetails.push(`Temperature: ${additionalInfo.temperature}°F`);
+                if (additionalInfo.previousEpisodes) symptomDetails.push(`Previous episodes: ${additionalInfo.previousEpisodes.charAt(0).toUpperCase() + additionalInfo.previousEpisodes.slice(1)}`);
+                if (additionalInfo.symptomTriggers?.length > 0) symptomDetails.push(`Triggers: ${additionalInfo.symptomTriggers.join(', ')}`);
+                if (symptomDetails.length > 0) {
+                    additionalInfoHtml += `<p style="margin-bottom:8px;"><strong><i class="fas fa-exclamation-circle"></i> Symptom Details:</strong> ${symptomDetails.join(' • ')}</p>`;
+                }
+                
+                // Medical History Section
+                let medicalHistory = [];
+                if (additionalInfo.existingConditions?.length > 0) medicalHistory.push(`Conditions: ${additionalInfo.existingConditions.join(', ')}`);
+                if (additionalInfo.currentMedications?.length > 0) medicalHistory.push(`Medications: ${additionalInfo.currentMedications.join(', ')}`);
+                if (additionalInfo.allergies?.length > 0) medicalHistory.push(`Allergies: ${additionalInfo.allergies.join(', ')}`);
+                if (additionalInfo.familyHistory?.length > 0) medicalHistory.push(`Family History: ${additionalInfo.familyHistory.join(', ')}`);
+                if (additionalInfo.bloodPressure) medicalHistory.push(`BP: ${additionalInfo.bloodPressure}`);
+                if (additionalInfo.vaccinationStatus) medicalHistory.push(`Vaccinations: ${additionalInfo.vaccinationStatus.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`);
+                if (medicalHistory.length > 0) {
+                    additionalInfoHtml += `<p style="margin-bottom:8px;"><strong><i class="fas fa-history"></i> Medical History:</strong> ${medicalHistory.join(' • ')}</p>`;
+                }
+                
+                // Lifestyle Section
+                let lifestyle = [];
+                if (additionalInfo.lifestyleFactors?.length > 0) lifestyle.push(`Factors: ${additionalInfo.lifestyleFactors.join(', ')}`);
+                if (additionalInfo.sleepHours) lifestyle.push(`Sleep: ${additionalInfo.sleepHours.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`);
+                if (additionalInfo.workEnvironment) lifestyle.push(`Work: ${additionalInfo.workEnvironment.charAt(0).toUpperCase() + additionalInfo.workEnvironment.slice(1)}`);
+                if (additionalInfo.dietType) lifestyle.push(`Diet: ${additionalInfo.dietType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`);
+                if (additionalInfo.recentTravel) lifestyle.push(`Travel: ${additionalInfo.recentTravel}`);
+                if (lifestyle.length > 0) {
+                    additionalInfoHtml += `<p style="margin-bottom:0;"><strong><i class="fas fa-heartbeat"></i> Lifestyle:</strong> ${lifestyle.join(' • ')}</p>`;
+                }
+                
+                additionalInfoHtml += '</div>';
+            }
+
+            // Causes
+            const causesDiv = document.getElementById('causesContainer');
+            causesDiv.innerHTML = '';
+            data.causes.forEach(c => {
+                const div = document.createElement('div');
+                div.innerHTML = `<i class="fas fa-circle" style="font-size:8px; color:var(--primary); margin-right:10px;"></i> ${c}`;
+                causesDiv.appendChild(div);
+            });
+
+            // Remedies
+            const remediesUl = document.getElementById('remediesContainer');
+            remediesUl.innerHTML = '';
+            data.remedies.forEach(r => {
+                const li = document.createElement('li');
+                li.innerHTML = `<i class="fas fa-check-circle" style="color:var(--primary);"></i> ${r}`;
+                remediesUl.appendChild(li);
+            });
+
+            // Diet
+            const dietDiv = document.getElementById('dietContainer');
+            dietDiv.innerHTML = `
+                <p><strong>Eat:</strong> ${data.diet.foods.join(', ')}</p>
+                <p><strong>Avoid:</strong> ${data.diet.avoid.join(', ')}</p>
+                <p><em>Sample: ${data.diet.sample}</em></p>
+            `;
+
+            // Medications - Fetch from backend API
+            const medicationsDiv = document.getElementById('medicationsContainer');
+            const disclaimerDiv = document.getElementById('medicationDisclaimer');
+            
+            // Show loading state
+            medicationsDiv.innerHTML = '<p style="color:var(--gray); margin:0;"><i class="fas fa-spinner fa-spin"></i> Loading medication information...</p>';
+            
+            // Try to fetch from backend, fallback to local data
+            (async () => {
+                let medications = null;
+                
+                // Try backend first
+                if (backendAvailable) {
+                    medications = await fetchMedicationsForDisease(disease);
+                }
+                
+                // Fallback to local data if backend unavailable or no results
+                if (!medications || medications.length === 0) {
+                    medications = data.medications || [];
+                }
+                
+                // Display medications
+                if (medications && medications.length > 0) {
+                    let medicationsHtml = '';
+                    medications.forEach((med, index) => {
+                        const prescriptionBadge = med.prescriptionRequired ? 
+                            '<span style="background:var(--danger); color:white; padding:2px 8px; border-radius:12px; font-size:0.75rem; margin-left:8px;">Prescription Required</span>' : 
+                            '<span style="background:#28a745; color:white; padding:2px 8px; border-radius:12px; font-size:0.75rem; margin-left:8px;">OTC</span>';
+                        
+                        medicationsHtml += `
+                            <div style="padding:15px; margin-bottom:12px; background:#f8f9fa; border-radius:8px; border-left:3px solid var(--primary);">
+                                <div style="display:flex; align-items:start; gap:10px;">
+                                    <span style="background:var(--primary); color:white; border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; font-size:0.9rem; font-weight:600; flex-shrink:0;">${index + 1}</span>
+                                    <div style="flex:1;">
+                                        <p style="margin:0 0 8px 0; font-weight:600; color:var(--secondary); display:flex; align-items:center;">
+                                            <i class="fas fa-capsules" style="color:var(--primary); margin-right:8px;"></i>
+                                            ${med.name}
+                                            ${prescriptionBadge}
+                                        </p>
+                                        ${med.genericName ? `<p style="margin:0 0 6px 0; font-size:0.85rem; color:var(--gray); font-style:italic;">Generic: ${med.genericName}</p>` : ''}
+                                        <p style="margin:0 0 4px 0; font-size:0.9rem; color:var(--gray);">
+                                            <strong>Dosage:</strong> ${med.dosage}
+                                        </p>
+                                        ${med.maxDailyDose ? `<p style="margin:0 0 4px 0; font-size:0.85rem; color:var(--gray);"><strong>Max Daily:</strong> ${med.maxDailyDose}</p>` : ''}
+                                        <p style="margin:0 0 4px 0; font-size:0.85rem; color:var(--gray);">
+                                            <strong>Purpose:</strong> ${med.purpose || med.indications?.join(', ') || 'See indications'}
+                                        </p>
+                                        ${med.sideEffects && med.sideEffects.length > 0 ? 
+                                            `<p style="margin:4px 0 0 0; font-size:0.8rem; color:#856404;"><strong>Side Effects:</strong> ${med.sideEffects.slice(0, 2).join(', ')}</p>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    medicationsDiv.innerHTML = medicationsHtml;
+                    disclaimerDiv.style.display = 'block';
+                } else {
+                    medicationsDiv.innerHTML = '<p style="color:var(--gray); margin:0;">No specific medication suggestions available for this condition.</p>';
+                    disclaimerDiv.style.display = 'none';
+                }
+            })();
+
+            // Insert additional info before causes if available
+            if (hasAdditionalInfo) {
+                causesDiv.insertAdjacentHTML('beforebegin', additionalInfoHtml);
+            }
+
+            // Doctor advice
+            document.getElementById('doctorAdvice').innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${data.advice}`;
+
+            resultsArea.style.display = 'block';
+        }
+
+        // Toggle collapsible sections (global function)
+        window.toggleSection = function(header) {
+            const content = header.nextElementSibling;
+            const isActive = header.classList.contains('active');
+            
+            // Close all other sections
+            document.querySelectorAll('.collapsible-header').forEach(h => {
+                if (h !== header) {
+                    h.classList.remove('active');
+                    h.nextElementSibling.classList.remove('active');
+                }
+            });
+            
+            // Toggle current section
+            if (isActive) {
+                header.classList.remove('active');
+                content.classList.remove('active');
+            } else {
+                header.classList.add('active');
+                content.classList.add('active');
+            }
+        };
+
+        // Function to collect additional health concepts
+        function collectAdditionalInfo() {
+            const lifestyleFactors = [];
+            if (document.getElementById('smoking')?.checked) lifestyleFactors.push('Smoking');
+            if (document.getElementById('alcohol')?.checked) lifestyleFactors.push('Alcohol use');
+            if (document.getElementById('exercise')?.checked) lifestyleFactors.push('Regular exercise');
+            if (document.getElementById('stress')?.checked) lifestyleFactors.push('High stress');
+            if (document.getElementById('sedentary')?.checked) lifestyleFactors.push('Sedentary lifestyle');
+            if (document.getElementById('poorSleep')?.checked) lifestyleFactors.push('Poor sleep quality');
+
+            return {
+                // Demographics
+                ageRange: document.getElementById('ageRange')?.value || '',
+                gender: document.getElementById('genderSelect')?.value || '',
+                weightRange: document.getElementById('weightRange')?.value || '',
+                pregnancyStatus: document.getElementById('pregnancyStatus')?.value || '',
+                
+                // Symptom Details
+                painSeverity: document.getElementById('painSeverity')?.value || '',
+                onsetType: document.getElementById('onsetType')?.value || '',
+                temperature: document.getElementById('temperature')?.value || '',
+                symptomTriggers: document.getElementById('symptomTriggers')?.value.split(',').map(s => s.trim()).filter(s => s) || [],
+                previousEpisodes: document.getElementById('previousEpisodes')?.value || '',
+                
+                // Medical History
+                existingConditions: document.getElementById('existingConditions')?.value.split(',').map(s => s.trim()).filter(s => s) || [],
+                currentMedications: document.getElementById('currentMedications')?.value.split(',').map(s => s.trim()).filter(s => s) || [],
+                allergies: document.getElementById('allergies')?.value.split(',').map(s => s.trim()).filter(s => s) || [],
+                familyHistory: document.getElementById('familyHistory')?.value.split(',').map(s => s.trim()).filter(s => s) || [],
+                bloodPressure: document.getElementById('bloodPressure')?.value || '',
+                vaccinationStatus: document.getElementById('vaccinationStatus')?.value || '',
+                
+                // Lifestyle
+                lifestyleFactors: lifestyleFactors,
+                sleepHours: document.getElementById('sleepHours')?.value || '',
+                workEnvironment: document.getElementById('workEnvironment')?.value || '',
+                recentTravel: document.getElementById('recentTravel')?.value.trim() || '',
+                dietType: document.getElementById('dietType')?.value || '',
+                
+                // Duration
+                duration: document.getElementById('durationSelect')?.value || ''
+            };
+        }
+
+        // Analyze button click
+        analyzeBtn.addEventListener('click', async () => {
+            if (selectedSymptoms.length === 0) return alert('Select at least one symptom.');
+            const additionalInfo = collectAdditionalInfo();
+            const prediction = ml.predict(selectedSymptoms);
+            await showResults(prediction, additionalInfo);
+        });
+
+        // -------------------------------------------------------------
+        // 4. Medication tracker (localStorage)
+        // -------------------------------------------------------------
+        let medications = JSON.parse(localStorage.getItem('medications') || '[]');
+        const medListDiv = document.getElementById('medicationList');
+
+        function renderMeds() {
+            medListDiv.innerHTML = '';
+            if (medications.length === 0) {
+                medListDiv.innerHTML = '<p class="text-muted">No medications added.</p>';
+                return;
+            }
+            medications.forEach((med, idx) => {
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <div class="info">
+                        <strong>${med.name}</strong> at ${med.time}
+                        ${med.taken ? ' <span class="taken">(taken)</span>' : ''}
+                    </div>
+                    <div class="actions">
+                        <button class="take-btn" data-index="${idx}" title="Mark as taken"><i class="fas fa-check-circle"></i></button>
+                        <button class="delete-btn" data-index="${idx}" title="Remove"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                medListDiv.appendChild(item);
+            });
+
+            document.querySelectorAll('.take-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = e.currentTarget.dataset.index;
+                    medications[idx].taken = !medications[idx].taken;
+                    localStorage.setItem('medications', JSON.stringify(medications));
+                    renderMeds();
+                });
+            });
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = e.currentTarget.dataset.index;
+                    medications.splice(idx, 1);
+                    localStorage.setItem('medications', JSON.stringify(medications));
+                    renderMeds();
+                });
+            });
+        }
+
+        document.getElementById('addMedBtn').addEventListener('click', () => {
+            const name = document.getElementById('medName').value.trim();
+            const time = document.getElementById('medTime').value;
+            if (!name || !time) return alert('Enter both name and time.');
+            medications.push({ name, time, taken: false });
+            localStorage.setItem('medications', JSON.stringify(medications));
+            renderMeds();
+            document.getElementById('medName').value = '';
+            document.getElementById('medTime').value = '08:00';
+        });
+
+        // -------------------------------------------------------------
+        // 5. Appointment scheduler (localStorage)
+        // -------------------------------------------------------------
+        let appointments = JSON.parse(localStorage.getItem('appointments') || '[]');
+        const apptListDiv = document.getElementById('appointmentList');
+
+        function renderAppts() {
+            apptListDiv.innerHTML = '';
+            if (appointments.length === 0) {
+                apptListDiv.innerHTML = '<p class="text-muted">No appointments.</p>';
+                return;
+            }
+            // sort by date
+            appointments.sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
+            appointments.forEach((appt, idx) => {
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                const dateStr = new Date(appt.datetime).toLocaleString();
+                item.innerHTML = `
+                    <div class="info">
+                        <strong>Dr. ${appt.doctor}</strong><br>
+                        <small>${dateStr}</small><br>
+                        ${appt.notes ? `<small>${appt.notes}</small>` : ''}
+                    </div>
+                    <div class="actions">
+                        <button class="delete-appt" data-index="${idx}"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                apptListDiv.appendChild(item);
+            });
+
+            document.querySelectorAll('.delete-appt').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = e.currentTarget.dataset.index;
+                    appointments.splice(idx, 1);
+                    localStorage.setItem('appointments', JSON.stringify(appointments));
+                    renderAppts();
+                });
+            });
+        }
+
+        document.getElementById('addApptBtn').addEventListener('click', () => {
+            const doctor = document.getElementById('apptDoctor').value.trim();
+            const datetime = document.getElementById('apptDateTime').value;
+            const notes = document.getElementById('apptNotes').value.trim();
+            if (!doctor || !datetime) return alert('Enter doctor and date/time.');
+            appointments.push({ doctor, datetime, notes });
+            localStorage.setItem('appointments', JSON.stringify(appointments));
+            renderAppts();
+            document.getElementById('apptDoctor').value = '';
+            document.getElementById('apptDateTime').value = '';
+            document.getElementById('apptNotes').value = '';
+        });
+
+        // -------------------------------------------------------------
+        // 6. Medical Report Analyzer
+        // -------------------------------------------------------------
+        
+        // Medical reference ranges and diet suggestions
+        const labReferenceRanges = {
+            'glucose': { normal: [70, 100], unit: 'mg/dL', name: 'Blood Glucose (Fasting)' },
+            'hba1c': { normal: [4, 5.6], unit: '%', name: 'HbA1c' },
+            'cholesterol': { normal: [0, 200], unit: 'mg/dL', name: 'Total Cholesterol' },
+            'hdl': { normal: [40, 999], unit: 'mg/dL', name: 'HDL Cholesterol' },
+            'ldl': { normal: [0, 100], unit: 'mg/dL', name: 'LDL Cholesterol' },
+            'triglycerides': { normal: [0, 150], unit: 'mg/dL', name: 'Triglycerides' },
+            'hemoglobin': { normal: [12, 17.5], unit: 'g/dL', name: 'Hemoglobin' },
+            'rbc': { normal: [4.5, 5.9], unit: 'million/µL', name: 'Red Blood Cells' },
+            'wbc': { normal: [4.5, 11], unit: 'thousand/µL', name: 'White Blood Cells' },
+            'platelets': { normal: [150, 450], unit: 'thousand/µL', name: 'Platelets' },
+            'creatinine': { normal: [0.6, 1.2], unit: 'mg/dL', name: 'Creatinine' },
+            'bun': { normal: [7, 20], unit: 'mg/dL', name: 'Blood Urea Nitrogen' },
+            'sodium': { normal: [136, 145], unit: 'mEq/L', name: 'Sodium' },
+            'potassium': { normal: [3.5, 5.0], unit: 'mEq/L', name: 'Potassium' },
+            'vitamin d': { normal: [30, 100], unit: 'ng/mL', name: 'Vitamin D' },
+            'vitamin b12': { normal: [200, 900], unit: 'pg/mL', name: 'Vitamin B12' },
+            'tsh': { normal: [0.4, 4.0], unit: 'mIU/L', name: 'TSH (Thyroid)' },
+            't3': { normal: [80, 200], unit: 'ng/dL', name: 'T3' },
+            't4': { normal: [4.5, 11.2], unit: 'µg/dL', name: 'T4' },
+            'alt': { normal: [7, 56], unit: 'U/L', name: 'ALT (Liver)' },
+            'ast': { normal: [10, 40], unit: 'U/L', name: 'AST (Liver)' },
+            'bilirubin': { normal: [0.1, 1.2], unit: 'mg/dL', name: 'Bilirubin' },
+            'blood pressure': { normal: [90, 120], unit: 'mmHg (Systolic)', name: 'Blood Pressure' }
+        };
+
+        const dietSuggestions = {
+            'high_cholesterol': {
+                title: 'High Cholesterol',
+                foods: ['Oats', 'Barley', 'Beans', 'Nuts', 'Fatty fish (salmon)', 'Olive oil', 'Avocado', 'Fruits & vegetables'],
+                avoid: ['Saturated fats', 'Trans fats', 'Fried foods', 'Processed meats', 'Full-fat dairy'],
+                sample: 'Oatmeal with berries (B), Grilled salmon salad (L), Vegetable stir-fry (D)'
+            },
+            'diabetes': {
+                title: 'Diabetes Management',
+                foods: ['Leafy greens', 'Whole grains', 'Lean proteins', 'Berries', 'Nuts', 'Legumes', 'Non-starchy vegetables'],
+                avoid: ['Sugary drinks', 'White bread', 'Processed foods', 'Sweets', 'High-sugar fruits'],
+                sample: 'Greek yogurt with nuts (B), Quinoa & chicken (L), Grilled fish & vegetables (D)'
+            },
+            'anemia': {
+                title: 'Iron Deficiency Anemia',
+                foods: ['Lean red meat', 'Spinach', 'Lentils', 'Beans', 'Fortified cereals', 'Dark leafy greens', 'Tofu'],
+                avoid: ['Tea/coffee with meals', 'Calcium supplements with iron', 'Dairy with iron-rich foods'],
+                sample: 'Fortified cereal (B), Spinach salad with lean meat (L), Lentil curry (D)'
+            },
+            'hypertension': {
+                title: 'High Blood Pressure',
+                foods: ['Bananas', 'Leafy greens', 'Berries', 'Oatmeal', 'Beets', 'Garlic', 'Low-fat dairy'],
+                avoid: ['High sodium foods', 'Processed foods', 'Canned soups', 'Pickled foods', 'Alcohol'],
+                sample: 'Banana smoothie (B), Grilled chicken & vegetables (L), Baked fish & quinoa (D)'
+            },
+            'kidney_issues': {
+                title: 'Kidney Health',
+                foods: ['Red bell peppers', 'Cabbage', 'Cauliflower', 'Garlic', 'Onions', 'Apples', 'Blueberries'],
+                avoid: ['High sodium', 'Processed foods', 'Dark sodas', 'Avocado (if high potassium)', 'Bananas'],
+                sample: 'Apple & berries (B), Grilled chicken & vegetables (L), Cauliflower rice bowl (D)'
+            },
+            'liver_issues': {
+                title: 'Liver Health',
+                foods: ['Coffee', 'Green tea', 'Grapefruit', 'Blueberries', 'Nuts', 'Fatty fish', 'Olive oil'],
+                avoid: ['Alcohol', 'Fried foods', 'Sugary foods', 'Processed foods', 'Red meat'],
+                sample: 'Green tea & nuts (B), Grilled fish salad (L), Steamed vegetables (D)'
+            },
+            'vitamin_d_deficiency': {
+                title: 'Vitamin D Deficiency',
+                foods: ['Fatty fish (salmon, tuna)', 'Egg yolks', 'Fortified milk', 'Fortified cereals', 'Mushrooms'],
+                avoid: ['Excessive caffeine', 'High-phytate foods'],
+                sample: 'Fortified cereal & milk (B), Salmon salad (L), Mushroom omelet (D)'
+            },
+            'thyroid_issues': {
+                title: 'Thyroid Health',
+                foods: ['Iodized salt', 'Seafood', 'Dairy', 'Eggs', 'Brazil nuts', 'Whole grains', 'Lean proteins'],
+                avoid: ['Soy (in excess)', 'Cruciferous vegetables (raw)', 'Processed foods'],
+                sample: 'Eggs & whole grain toast (B), Grilled chicken & vegetables (L), Fish & rice (D)'
+            }
+        };
+
+        // Extract text from different file types
+        async function extractTextFromFile(file) {
+            const fileType = file.type;
+            const fileName = file.name.toLowerCase();
+
+            if (fileType === 'text/plain' || fileName.endsWith('.txt')) {
+                return await readTextFile(file);
+            } else if (fileType === 'application/pdf' || fileName.endsWith('.pdf')) {
+                return await readPDFFile(file);
+            } else if (fileType.startsWith('image/') || fileName.match(/\.(jpg|jpeg|png|gif)$/)) {
+                return await readImageFile(file);
+            } else {
+                throw new Error('Unsupported file type. Please upload PDF, image, or text file.');
+            }
+        }
+
+        function readTextFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+        }
+
+        async function readPDFFile(file) {
+            try {
+                // Initialize PDF.js worker if needed
+                if (typeof pdfjsLib !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                }
+                
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                let fullText = '';
+                
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    fullText += pageText + '\n';
+                }
+                return fullText;
+            } catch (error) {
+                throw new Error('Error reading PDF: ' + error.message);
+            }
+        }
+
+        async function readImageFile(file) {
+            try {
+                const { data: { text } } = await Tesseract.recognize(file, 'eng', {
+                    logger: m => {
+                        const progress = document.getElementById('analyzingProgress');
+                        if (progress && m.status === 'recognizing text') {
+                            progress.textContent = `OCR Progress: ${Math.round(m.progress * 100)}%`;
+                        }
+                    }
+                });
+                return text;
+            } catch (error) {
+                throw new Error('Error reading image: ' + error.message);
+            }
+        }
+
+        // Parse medical report and extract lab values
+        function parseMedicalReport(text) {
+            const extractedData = {
+                labValues: [],
+                conditions: [],
+                medications: [],
+                recommendations: []
+            };
+
+            // Normalize text
+            const normalizedText = text.toLowerCase().replace(/[^\w\s:.,-]/g, ' ');
+            
+            // Extract lab values using patterns
+            Object.keys(labReferenceRanges).forEach(key => {
+                const range = labReferenceRanges[key];
+                const patterns = [
+                    new RegExp(`${key}\\s*[:=]\\s*(\\d+\\.?\\d*)`, 'gi'),
+                    new RegExp(`${range.name.toLowerCase()}\\s*[:=]\\s*(\\d+\\.?\\d*)`, 'gi'),
+                ];
+
+                patterns.forEach(pattern => {
+                    const matches = text.match(pattern);
+                    if (matches) {
+                        matches.forEach(match => {
+                            const valueMatch = match.match(/(\d+\.?\d*)/);
+                            if (valueMatch) {
+                                const value = parseFloat(valueMatch[1]);
+                                const status = getLabValueStatus(key, value, range);
+                                extractedData.labValues.push({
+                                    name: range.name,
+                                    value: value,
+                                    unit: range.unit,
+                                    status: status.status,
+                                    normalRange: `${range.normal[0]}-${range.normal[1]} ${range.unit}`,
+                                    interpretation: status.interpretation
+                                });
+                            }
+                        });
+                    }
+                });
+            });
+
+            // Extract conditions
+            const conditionKeywords = ['diabetes', 'hypertension', 'anemia', 'cholesterol', 'thyroid', 'kidney', 'liver'];
+            conditionKeywords.forEach(condition => {
+                if (normalizedText.includes(condition)) {
+                    extractedData.conditions.push(condition);
+                }
+            });
+
+            // Extract medications (common patterns)
+            const medPattern = /(?:medication|prescribed|taking):\s*([^.\n]+)/gi;
+            const medMatches = text.match(medPattern);
+            if (medMatches) {
+                medMatches.forEach(match => {
+                    const meds = match.split(/[,;]/).map(m => m.trim());
+                    extractedData.medications.push(...meds);
+                });
+            }
+
+            return extractedData;
+        }
+
+        function getLabValueStatus(key, value, range) {
+            const [min, max] = range.normal;
+            if (value < min) {
+                return { status: 'low', interpretation: 'Below normal range' };
+            } else if (value > max) {
+                return { status: 'high', interpretation: 'Above normal range' };
+            } else {
+                return { status: 'normal', interpretation: 'Within normal range' };
+            }
+        }
+
+        // Generate diet suggestions based on findings
+        function generateDietSuggestions(extractedData) {
+            const suggestions = [];
+            const conditions = new Set();
+
+            // Check lab values for issues
+            extractedData.labValues.forEach(lab => {
+                if (lab.status === 'high') {
+                    if (lab.name.toLowerCase().includes('cholesterol')) conditions.add('high_cholesterol');
+                    if (lab.name.toLowerCase().includes('glucose') || lab.name.toLowerCase().includes('hba1c')) conditions.add('diabetes');
+                    if (lab.name.toLowerCase().includes('blood pressure')) conditions.add('hypertension');
+                    if (lab.name.toLowerCase().includes('creatinine') || lab.name.toLowerCase().includes('bun')) conditions.add('kidney_issues');
+                    if (lab.name.toLowerCase().includes('alt') || lab.name.toLowerCase().includes('ast')) conditions.add('liver_issues');
+                    if (lab.name.toLowerCase().includes('tsh')) conditions.add('thyroid_issues');
+                }
+                if (lab.status === 'low') {
+                    if (lab.name.toLowerCase().includes('hemoglobin') || lab.name.toLowerCase().includes('rbc')) conditions.add('anemia');
+                    if (lab.name.toLowerCase().includes('vitamin d')) conditions.add('vitamin_d_deficiency');
+                }
+            });
+
+            // Add conditions from text
+            extractedData.conditions.forEach(cond => {
+                if (cond.includes('diabetes')) conditions.add('diabetes');
+                if (cond.includes('hypertension') || cond.includes('blood pressure')) conditions.add('hypertension');
+                if (cond.includes('cholesterol')) conditions.add('high_cholesterol');
+                if (cond.includes('anemia')) conditions.add('anemia');
+                if (cond.includes('thyroid')) conditions.add('thyroid_issues');
+                if (cond.includes('kidney')) conditions.add('kidney_issues');
+                if (cond.includes('liver')) conditions.add('liver_issues');
+            });
+
+            conditions.forEach(condition => {
+                if (dietSuggestions[condition]) {
+                    suggestions.push(dietSuggestions[condition]);
+                }
+            });
+
+            return suggestions;
+        }
+
+        // Display report analysis
+        function displayReportAnalysis(extractedData, dietSuggestions) {
+            const analysisDiv = document.getElementById('reportAnalysis');
+            const summaryDiv = document.getElementById('reportSummary');
+            const labValuesDiv = document.getElementById('labValuesContainer');
+            const explanationsDiv = document.getElementById('reportExplanations');
+            const dietDiv = document.getElementById('reportDietSuggestions');
+
+            // Summary
+            let summaryHtml = '<div style="background:#e7f5ff; padding:15px; border-radius:12px; margin-bottom:15px;">';
+            summaryHtml += `<h4 style="margin-bottom:10px;"><i class="fas fa-clipboard-check"></i> Report Summary</h4>`;
+            summaryHtml += `<p><strong>Lab Values Found:</strong> ${extractedData.labValues.length}</p>`;
+            if (extractedData.conditions.length > 0) {
+                summaryHtml += `<p><strong>Conditions Mentioned:</strong> ${extractedData.conditions.join(', ')}</p>`;
+            }
+            if (extractedData.medications.length > 0) {
+                summaryHtml += `<p><strong>Medications:</strong> ${extractedData.medications.slice(0, 5).join(', ')}</p>`;
+            }
+            summaryHtml += '</div>';
+            summaryDiv.innerHTML = summaryHtml;
+
+            // Lab Values
+            if (extractedData.labValues.length > 0) {
+                let labHtml = '<h4 style="margin-bottom:15px;"><i class="fas fa-flask"></i> Lab Values</h4>';
+                extractedData.labValues.forEach(lab => {
+                    const statusClass = `status-${lab.status}`;
+                    const valueClass = `lab-value-${lab.status}`;
+                    labHtml += `
+                        <div class="lab-value">
+                            <div class="lab-value-name">${lab.name}</div>
+                            <div class="lab-value-result">
+                                <span class="lab-value-number ${valueClass}">${lab.value} ${lab.unit}</span>
+                                <span class="status-badge ${statusClass}">${lab.status.toUpperCase()}</span>
+                            </div>
+                        </div>
+                        <div style="padding:0 12px 12px; color:var(--gray); font-size:0.9rem;">
+                            <strong>Normal Range:</strong> ${lab.normalRange} • ${lab.interpretation}
+                        </div>
+                    `;
+                });
+                labValuesDiv.innerHTML = labHtml;
+            } else {
+                labValuesDiv.innerHTML = '<p style="color:var(--gray);">No standard lab values detected. The report may use different terminology.</p>';
+            }
+
+            // Explanations
+            let explanationsHtml = '<h4 style="margin-bottom:15px;"><i class="fas fa-info-circle"></i> Key Findings</h4>';
+            explanationsHtml += '<div style="background:#f8f9fa; padding:15px; border-radius:12px;">';
+            
+            const abnormalLabs = extractedData.labValues.filter(l => l.status !== 'normal');
+            if (abnormalLabs.length > 0) {
+                explanationsHtml += '<p><strong>Abnormal Values:</strong></p><ul style="margin-left:20px;">';
+                abnormalLabs.forEach(lab => {
+                    explanationsHtml += `<li><strong>${lab.name}:</strong> ${lab.value} ${lab.unit} (${lab.interpretation})</li>`;
+                });
+                explanationsHtml += '</ul>';
+            } else if (extractedData.labValues.length > 0) {
+                explanationsHtml += '<p style="color:#28a745;"><i class="fas fa-check-circle"></i> All detected lab values are within normal ranges.</p>';
+            }
+            
+            if (extractedData.conditions.length > 0) {
+                explanationsHtml += `<p style="margin-top:15px;"><strong>Conditions Mentioned:</strong> ${extractedData.conditions.join(', ')}</p>`;
+            }
+            
+            explanationsHtml += '</div>';
+            explanationsDiv.innerHTML = explanationsHtml;
+
+            // Diet Suggestions
+            if (dietSuggestions.length > 0) {
+                let dietHtml = '<h4 style="margin-bottom:15px;"><i class="fas fa-utensils"></i> Dietary Recommendations</h4>';
+                dietSuggestions.forEach(suggestion => {
+                    dietHtml += `
+                        <div style="background:white; padding:20px; border-radius:12px; margin-bottom:15px; border-left:4px solid var(--primary);">
+                            <h5 style="color:var(--primary); margin-bottom:12px;">${suggestion.title}</h5>
+                            <p><strong><i class="fas fa-check"></i> Include:</strong> ${suggestion.foods.join(', ')}</p>
+                            <p style="margin-top:8px;"><strong><i class="fas fa-times"></i> Avoid:</strong> ${suggestion.avoid.join(', ')}</p>
+                            <p style="margin-top:8px; font-style:italic; color:var(--gray);"><strong>Sample Meal Plan:</strong> ${suggestion.sample}</p>
+                        </div>
+                    `;
+                });
+                dietDiv.innerHTML = dietHtml;
+            } else {
+                dietDiv.innerHTML = '<p style="color:var(--gray);">No specific dietary recommendations based on detected values. Maintain a balanced diet.</p>';
+            }
+
+            analysisDiv.classList.add('active');
+        }
+
+        // File upload handlers
+        const fileUploadArea = document.getElementById('fileUploadArea');
+        const fileInput = document.getElementById('reportFileInput');
+        const uploadedFileContainer = document.getElementById('uploadedFileContainer');
+        const analyzingStatus = document.getElementById('analyzingStatus');
+
+        // Drag and drop
+        fileUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.add('dragover');
+        });
+
+        fileUploadArea.addEventListener('dragleave', () => {
+            fileUploadArea.classList.remove('dragover');
+        });
+
+        fileUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+
+        async function handleFileUpload(file) {
+            // Show uploaded file
+            const fileName = file.name;
+            const fileSize = (file.size / 1024).toFixed(2) + ' KB';
+            
+            uploadedFileContainer.style.display = 'block';
+            uploadedFileContainer.innerHTML = `
+                <div class="uploaded-file">
+                    <div class="file-info">
+                        <i class="fas fa-file-medical"></i>
+                        <div class="file-details">
+                            <div class="file-name">${fileName}</div>
+                            <div class="file-size">${fileSize}</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-outline" onclick="clearUploadedFile()" style="width:auto; padding:8px 16px;">
+                        <i class="fas fa-times"></i> Remove
+                    </button>
+                </div>
+            `;
+
+            // Hide previous analysis
+            document.getElementById('reportAnalysis').classList.remove('active');
+
+            // Show analyzing status
+            analyzingStatus.classList.add('active');
+            document.getElementById('analyzingProgress').textContent = 'Extracting text from file...';
+
+            try {
+                // Extract text
+                const text = await extractTextFromFile(file);
+                document.getElementById('analyzingProgress').textContent = 'Analyzing medical data...';
+
+                // Parse report
+                const extractedData = parseMedicalReport(text);
+                
+                // Generate diet suggestions
+                const suggestions = generateDietSuggestions(extractedData);
+
+                // Hide analyzing status
+                analyzingStatus.classList.remove('active');
+
+                // Display results
+                displayReportAnalysis(extractedData, suggestions);
+
+            } catch (error) {
+                analyzingStatus.classList.remove('active');
+                alert('Error analyzing file: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        window.clearUploadedFile = function() {
+            fileInput.value = '';
+            uploadedFileContainer.style.display = 'none';
+            document.getElementById('reportAnalysis').classList.remove('active');
+            analyzingStatus.classList.remove('active');
+        };
+
+        // -------------------------------------------------------------
+        // 7. Start everything
+        // -------------------------------------------------------------
+        renderSymptoms();
+        renderMeds();
+        renderAppts();
+
+        // Set default datetime-local to now + 1 day
+        const now = new Date();
+        now.setDate(now.getDate() + 1);
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2,'0');
+        const day = String(now.getDate()).padStart(2,'0');
+        const hours = String(now.getHours()).padStart(2,'0');
+        const mins = String(now.getMinutes()).padStart(2,'0');
+        document.getElementById('apptDateTime').value = `${year}-${month}-${day}T${hours}:${mins}`;
+
+        // Pain severity slider update
+        const painSeveritySlider = document.getElementById('painSeverity');
+        const painSeverityValue = document.getElementById('painSeverityValue');
+        if (painSeveritySlider && painSeverityValue) {
+            painSeveritySlider.addEventListener('input', (e) => {
+                painSeverityValue.textContent = e.target.value;
+            });
+        }
+
+        // Initialize ML
+        initML();
+    })();
+</script>
+</body>
+</html>
